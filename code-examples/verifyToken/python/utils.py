@@ -1,12 +1,13 @@
 import requests
 import uuid
 from decimal import Decimal, InvalidOperation
+from jwt import PyJWKSet
 
 
 def get_jwks(jwks_url):
     response = requests.get(jwks_url)
     response.raise_for_status()
-    return response.json()
+    return PyJWKSet.from_dict(response.json())
 
 
 def to_int(v):

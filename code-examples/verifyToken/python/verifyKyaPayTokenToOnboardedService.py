@@ -4,8 +4,7 @@ Verify a kya-pay+jwt token targeted to a Skyfire-onboarded seller service.
 Use this when your service is onboarded with Skyfire for Payments Processing.
 Tokens carry ssi (seller service ID).
 """
-from jose import jwt
-from jose.exceptions import JWTError
+import jwt
 
 from config import (
     EXPECTED_ENV,
@@ -26,18 +25,19 @@ from helpers.pay import validate_pay_claims
 
 
 def verifyTokenToOnboardedService(token):
+    issuer = SKYFIRE_ISSUER_BY_ENV[EXPECTED_ENV]
     jwks = get_jwks(JWKS_URL)
 
     try:
+        header = jwt.get_unverified_header(token)
         payload = jwt.decode(
             token,
-            jwks,
+            jwks[header.get("kid")],
             algorithms=[ALGORITHM],
-            issuer=SKYFIRE_ISSUER_BY_ENV[EXPECTED_ENV],
+            issuer=issuer,
             options={"verify_aud": False},  # optionally, replace with audience=EXPECTED_AUDIENCE to validate audience
         )
-        header = jwt.get_unverified_header(token)
-    except JWTError as err:
+    except (jwt.PyJWTError, KeyError) as err:
         print("JWT verification failed:", err)
         return {"success": False, "error": "invalid_token", "message": "JWT verification failed: invalid token."}
 
