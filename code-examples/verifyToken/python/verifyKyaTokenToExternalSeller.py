@@ -2,8 +2,7 @@
 Verify a kya token targeted to an external seller domain.
 Tokens carry sdm (seller domain).
 """
-from jose import jwt
-from jose.exceptions import JWTError
+import jwt
 
 from config import (
     EXPECTED_ENV,
@@ -19,18 +18,19 @@ from helpers.kya import validate_kya_claims
 
 
 def verifyTokenToExternalSeller(token):
+    issuer = SKYFIRE_ISSUER_BY_ENV[EXPECTED_ENV]
     jwks = get_jwks(JWKS_URL)
 
     try:
+        header = jwt.get_unverified_header(token)
         payload = jwt.decode(
             token,
-            jwks,
+            jwks[header.get("kid")],
             algorithms=[ALGORITHM],
-            issuer=SKYFIRE_ISSUER_BY_ENV[EXPECTED_ENV],
+            issuer=issuer,
             options={"verify_aud": False},
         )
-        header = jwt.get_unverified_header(token)
-    except JWTError as err:
+    except (jwt.PyJWTError, KeyError) as err:
         print("JWT verification failed:", err)
         return {"success": False, "error": "invalid_token", "message": "JWT verification failed: invalid token."}
 
